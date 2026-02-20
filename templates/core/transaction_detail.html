@@ -1,0 +1,129 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Transaction Detail{% endblock %}
+{% block header %}{% endblock %}
+{% block cards %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-5 min-vh-100">
+  <div class="row justify-content-center">
+    
+    <!-- Left Panel: Task Details -->
+    <div class="col-md-4">
+      <div class="card bg-dark border-0 shadow-lg p-4 rounded-4">
+        <h4 class="text-white mb-3">{{ transaction.title }}</h4>
+        <p class="text-light small mb-1"><strong>Amount:</strong> {{ transaction.amount }}</p>
+        <p class="text-light small mb-1"><strong>Account:</strong> {{ transaction.account.title }}</p>
+        <p class="text-light small mb-1"><strong>Category:</strong> {{ transaction.category.title|default:"No Category" }}</p>
+        <p class="text-light small mb-1"><strong>Date:</strong> {{ transaction.created_at|date:"g:i A, D, d M" }}</p>
+        {% if task.description %}
+          <div class="mb-3">
+            <h6 class="text-light">Description</h6>
+            <p class="small text-white-50">{{ transaction.description }}</p>
+          </div>
+        {% endif %}
+        <div class="d-flex justify-content-between mt-4">
+          <button type="button" class="btn btn-success w-50 me-2" data-bs-toggle="modal" data-bs-target="#editTransactionModal">
+            <i class="bi bi-pencil-square"></i> Edit
+          </button>
+          <form method="POST" action="{% url 'core:del_transaction' transaction.id %}" class="w-50">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger w-100">
+              <i class="bi bi-trash"></i> Delete
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Edit Transaction Modal -->
+<div class="modal fade" id="editTransactionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content p-4 bg-dark text-light">
+            <div class="modal-header border-0">
+                <h5 class="modal-title">Edit Transaction</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form method="POST" action="{% url 'core:edit_transaction' transaction.id %}">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                  <label for="amount" class="form-label">Title</label>
+                  {{ form.title }}
+                </div>
+
+                <div class="mb-3">
+                  <label for="amount" class="form-label">Amount</label>
+                  {{ form.amount }}
+                </div>
+
+                  <div class="mb-3">
+                    <label class="form-label">Account</label>
+                    {{ form.account }}
+                  </div>
+
+                <div class="mb-3">
+                  <label for="category" class="form-label">Category</label>
+                  <div class="d-flex gap-2">
+                    {{ form.category }}
+                    <!-- Trigger Add Category Modal -->
+                    <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                      <i class="bi bi-plus-lg"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label for="date" class="form-label">Date</label>
+                  {{ form.created_at }}
+                </div>
+
+                <div class="mb-3">
+                  <label for="description" class="form-label">Description</label>
+                  {{ form.description }}
+                </div>
+
+                <!-- Submit -->
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                  <button type="submit" class="btn btn-success">Save</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- ================== Add Category Modal ================== -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-labelledby="addCategoryModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content bg-dark text-light">
+      <div class="modal-header">
+        <h5 class="modal-title" id="addCategoryModalLabel">Add New Category</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <form method="POST" action="{% url 'core:add_category' %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="new-category" class="form-label">Category Name</label>
+            <input type="text" name="new_category" id="new-category" class="form-control bg-dark text-light border-light" required>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-success">Add Category</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
