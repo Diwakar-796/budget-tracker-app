@@ -1,3 +1,8 @@
 __pycache__/
 db.sqlite3
 media/
+venv/
+
+export_code.py
+PROJECT_CODE.md
+PROJECT_CODE.pdf

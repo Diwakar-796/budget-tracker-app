@@ -17,4 +17,7 @@ urlpatterns = [
     path('account/del-account/<int:id>', views.del_account, name='del_account'),
 
     path('add-category/', views.add_category, name='add_category'),
+
+    path('about/', views.about, name='about'),
+    path('feedback/', views.feedback, name='feedback'),
 ]

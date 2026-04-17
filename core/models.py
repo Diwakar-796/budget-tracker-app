@@ -52,7 +52,7 @@ class Account(models.Model):
             elif txn.category.type == 'expense':
                 expense += txn.amount
 
-        return self.opening_balance + income - expense, income, expense
+        return self.opening_balance + income - expense #, income, expense
 
     def __str__(self):
         return self.title
@@ -77,4 +77,13 @@ class Budget(models.Model):
 
     def __str__(self):
         return self.title
+    
+class Feedback(models.Model):
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+
+    message = models.TextField()
+    date = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.user.username
     

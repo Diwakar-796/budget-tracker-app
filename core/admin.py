@@ -1,5 +1,5 @@
 from django.contrib import admin
-from core.models import Transaction, Account, Category, Budget
+from core.models import Transaction, Account, Category, Budget, Feedback
 
 # Register your models here.
 
@@ -20,3 +20,7 @@ class AccountAdmin(admin.ModelAdmin):
 @admin.register(Budget)
 class BudgetAdmin(admin.ModelAdmin):
     list_display = ['title', 'user']
+
+@admin.register(Feedback)
+class FeedbackAdmin(admin.ModelAdmin):
+    list_display = ['user', 'message']

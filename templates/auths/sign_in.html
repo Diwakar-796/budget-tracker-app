@@ -16,12 +16,6 @@
                 <h3 class="text-center flex-grow-1 m-0">Login</h3>
             </div>
 
-            {% comment %} <form method="post" action="{% url 'login' %}">
-                {% csrf_token %}
-                {{ form.as_p }}
-                <button type="submit">Login</button>
-            </form> {% endcomment %}
-
             <!-- Sign In Form --> 
             <form method="POST" action="{% url 'auths:sign_in' %}">
                 {% csrf_token %}

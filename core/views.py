@@ -1,28 +1,48 @@
 from django.shortcuts import render, redirect
-from core.models import Transaction, Account, Category
+from core.models import Transaction, Account, Category, Feedback
 from core.forms import TransactionForm
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 
+from django.db.models import Q
 from django.utils import timezone
+from datetime import timedelta, datetime
 
 # Create your views here.
 
 def home(request):
     form = TransactionForm()
 
-    now = timezone.now()
-    current_month = now.month
-    current_year = now.year
-
     total_income = 0
     total_expense = 0
+    total_balance = 0
+    transactions = []
     category_totals = {}
     category_labels = []
     category_values = []
 
     if request.user.is_authenticated:
-        transactions = Transaction.objects.filter(user=request.user, created_at__year=current_year, created_at__month=current_month)
+        if request.method == 'GET':
+            query = request.GET.get('query')
+            if query:
+                transactions = Transaction.objects.filter(user=request.user).filter(Q(title__icontains=query) | Q(category__title__icontains=query) | Q(description__icontains=query) | Q(account__title__icontains=query))
+            else:    
+                today = timezone.localtime().date()
+
+                start_date = request.GET.get('start_date')
+                end_date = request.GET.get('end_date')
+
+                if start_date:
+                    start = datetime.fromisoformat(start_date)
+                else:
+                    first_date = Transaction.objects.filter(user=request.user).order_by('created_at').values_list('created_at', flat=True).first()
+                    start = first_date
+                if end_date:
+                    end = datetime.fromisoformat(end_date)
+                else:
+                    end = today
+
+                transactions = Transaction.objects.filter(user=request.user, created_at__date__range=[start, end])
 
         for txn in transactions:
             if txn.category.type == 'expense':
@@ -33,6 +53,11 @@ def home(request):
             elif txn.category.type == 'income':
                 total_income += txn.amount
 
+        accounts = Account.objects.filter(user=request.user)
+        for acc in accounts:
+            total_balance += acc.opening_balance
+        
+        total_balance = float(total_balance + total_income - total_expense)
         total_income = float(total_income)
         total_expense = float(total_expense)
     
@@ -44,9 +69,10 @@ def home(request):
         'form': form,
         'total_income': total_income,
         'total_expense': total_expense,
-        'total_balance': total_income-total_expense,
+        'total_balance': total_balance,
         'category_labels': category_labels,
         'category_totals': category_values,
+        'transactions': transactions,
     }
 
     return render(request, 'core/home.html', context)
@@ -107,13 +133,7 @@ def del_transaction(request, id):
 @login_required
 def account_view(request, id):
     form = TransactionForm()
-    
-    now = timezone.now()
-    current_month = now.month
-    current_year = now.year
-
-    account = Account.objects.get(id=id)
-    transactions = Transaction.objects.filter(user=request.user, account=account, created_at__year=current_year, created_at__month=current_month)
+    account = Account.objects.get(id=id, user=request.user)
 
     total_income = 0
     total_expense = 0
@@ -122,13 +142,33 @@ def account_view(request, id):
     category_values = []
     daily_expenses = {}
 
-    balance, income, expense = account.current_balance()
+    if request.method == 'GET':
+        query = request.GET.get('query')
+        if query:
+            transactions = Transaction.objects.filter(user=request.user, account=account).filter(Q(title__icontains=query) | Q(category__title__icontains=query) | Q(description__icontains=query) | Q(account__title__icontains=query))
+        else:
+            today = timezone.localtime().date()
+
+            start_date = request.GET.get('start_date')
+            end_date = request.GET.get('end_date')
+
+            if start_date:
+                start = datetime.fromisoformat(start_date)
+            else:
+                first_date = Transaction.objects.filter(user=request.user).order_by('created_at').values_list('created_at', flat=True).first()
+                start = first_date
+            if end_date:
+                end = datetime.fromisoformat(end_date)
+            else:
+                end = today
+
+            transactions = Transaction.objects.filter(user=request.user, account=account, created_at__date__range=[start, end])
 
     for txn in transactions:
         if txn.category.type == 'expense':
+            total_expense += txn.amount
             category_title = txn.category.title
             category_totals[category_title] = (category_totals.get(category_title, 0) + txn.amount)
-            total_expense += txn.amount
 
             date_key = txn.created_at.date()
             daily_expenses[date_key] = daily_expenses.get(date_key, 0) + txn.amount
@@ -136,6 +176,7 @@ def account_view(request, id):
         elif txn.category.type == 'income':
             total_income += txn.amount
 
+    total_balance = float(account.opening_balance + total_income - total_expense)
     total_income = float(total_income)
     total_expense = float(total_expense)
 
@@ -155,12 +196,13 @@ def account_view(request, id):
     context = {
         'form': form,
         'account': account,
-        'balance': float(balance),
-        'income': float(income),
-        'expense': float(expense),
+        'total_income': total_income,
+        'total_expense': total_expense,
+        'total_balance': total_balance,
         'transactions': transactions,
         'category_labels': category_labels,
         'category_totals': category_values,
+
         'labels': labels,
         'values': values,
     }
@@ -217,6 +259,9 @@ def add_category(request):
     if request.method == 'POST':
         title = request.POST.get('title')
         type = request.POST.get('type')
+        if not type:
+            type = "expense"
+            
         if title:
             Category.objects.create(user=request.user, title=title, type=type)
             messages.success(request, 'Category created successfully!')
@@ -224,3 +269,21 @@ def add_category(request):
         else:
             messages.error(request, 'Category title can not be empty.')
     return render(request, 'core/home.html')
+
+def about(request):
+    return render(request, 'core/about.html')
+
+def feedback(request):
+    if request.method == 'POST':
+        message = request.POST.get('message')
+        if message:
+            Feedback.objects.create(
+                user=request.user,
+                message=message,
+            )
+            messages.success(request, 'Your feedback sent successfully!')
+            return redirect('core:feedback')
+        else:
+            messages.error(request, 'Message can not be empty.')
+        
+    return render(request, 'core/feedback.html')
